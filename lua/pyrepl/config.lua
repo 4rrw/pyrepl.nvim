@@ -1,5 +1,15 @@
 local M = {}
 
+---Use fenced code blocks as cells in markdown and quarto, `# %%` comments elsewhere.
+---@return string
+local function default_cell_pattern()
+    local filetype = vim.bo.filetype
+    if filetype == "markdown" or filetype == "quarto" then
+        return "^```.*$"
+    end
+    return "^#%s*%%%%.*$"
+end
+
 ---@type pyrepl.Config
 local defaults = {
     split_horizontal = false,
@@ -10,11 +20,12 @@ local defaults = {
     image_width_ratio = 0.5,
     image_height_ratio = 0.5,
     image_provider = "placeholders",
-    cell_pattern = "^# %%%%.*$",
+    cell_pattern = default_cell_pattern,
     python_path = "python",
     preferred_kernel = "python3",
     jupytext_hook = true,
     auto_install = false,
+    default_keymaps = false,
 }
 
 local image_provider_cache

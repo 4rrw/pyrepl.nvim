@@ -100,6 +100,34 @@ function M.step_cell_backward()
     send.step_cell_backward(0)
 end
 
+local function prompt_install_packages()
+    vim.api.nvim_feedkeys(":PyreplInstall ", "n", false)
+end
+
+local function set_default_keymaps()
+    local keymaps = {
+        { "n", "<leader>jo", M.open_repl, "Open REPL" },
+        { "n", "<leader>jh", M.hide_repl, "Hide REPL" },
+        { "n", "<leader>jc", M.close_repl, "Close REPL" },
+        { "n", "<leader>jt", M.toggle_repl, "Toggle REPL" },
+        { "n", "<leader>ji", M.open_image_history, "Open image history" },
+        { { "n", "t" }, "<C-j>", M.toggle_repl_focus, "Toggle REPL focus" },
+        { "n", "<leader>jb", M.send_buffer, "Send buffer to REPL" },
+        { "n", "<leader>jl", M.send_cell, "Send cell to REPL" },
+        { "v", "<leader>jv", M.send_visual, "Send selection to REPL" },
+        { "n", "<leader>jw", M.preview, "Preview variable" },
+        { "n", "<leader>jp", M.step_cell_backward, "Step cell backward" },
+        { "n", "<leader>jn", M.step_cell_forward, "Step cell forward" },
+        { "n", "<leader>je", M.export_to_notebook, "Export to notebook" },
+        { "n", "<leader>js", prompt_install_packages, "Install REPL packages" },
+    }
+
+    for _, keymap in ipairs(keymaps) do
+        local mode, lhs, callback, description = unpack(keymap)
+        vim.keymap.set(mode, lhs, callback, { desc = description, silent = true })
+    end
+end
+
 ---@param opts? pyrepl.ConfigOpts
 ---@return table
 function M.setup(opts)
@@ -182,6 +210,10 @@ function M.setup(opts)
         if vim.tbl_isempty(vim.api.nvim_get_hl(0, { name = name })) then
             vim.api.nvim_set_hl(0, name, { link = link })
         end
+    end
+
+    if config.get_state().default_keymaps then
+        set_default_keymaps()
     end
 
     -- setup jupytext hook

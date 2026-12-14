@@ -51,8 +51,9 @@ pyrepl.setup({
   -- built-in provider, works best for ghostty and kitty
   -- for other terminals use "image" provider
   image_provider = "placeholders",
-  -- can also be a function for advanced use cases
-  cell_pattern = "^# %%%%.*$",
+  -- by default: fenced code blocks in markdown and quarto, `# %%` elsewhere
+  -- set a Lua pattern, or a function that returns one, to change it
+  cell_pattern = nil,
   python_path = "python",
   preferred_kernel = "python3",
   -- automatically prompt to convert notebook files into python scripts
@@ -60,6 +61,8 @@ pyrepl.setup({
   -- auto-install missing runtime packages on `:PyreplOpen`
   -- set to "pip" or "uv" to enable; false to disable
   auto_install = false,
+  -- set the keymaps below for you, with descriptions
+  default_keymaps = false,
 })
 
 -- repl ui-related commands
@@ -217,17 +220,18 @@ end)
 
 ### Advanced cell pattern options
 
+By default, cells are fenced code blocks in markdown and quarto buffers, and
+`# %%` (or `#%%`) comments in other buffers.
 You can use a function in place of `cell_pattern` config option.
-Example with filetype specific patterns:
+Example that also treats code blocks in R Markdown as cells:
 
 ```lua
 require("pyrepl").setup({
   cell_pattern = function()
-      local ft = vim.bo.filetype
-      if ft == "markdown" or ft == "quarto" then
+      if vim.tbl_contains({ "markdown", "quarto", "rmd" }, vim.bo.filetype) then
           return "^```.*$"
       end
-      return "^# %%%%.*$"
+      return "^#%s*%%%%.*$"
   end,
 })
 ```

@@ -56,8 +56,9 @@ Minimal `vim.pack` setup with the default config and example keymaps:
     -- built-in provider, works best for ghostty and kitty
     -- for other terminals use "image" provider
     image_provider = "placeholders",
-    -- can also be a function for advanced use cases
-    cell_pattern = "^# %%%%.*$",
+    -- by default: fenced code blocks in markdown and quarto, `# %%` elsewhere
+    -- set a Lua pattern, or a function that returns one, to change it
+    cell_pattern = nil,
     python_path = "python",
     preferred_kernel = "python3",
     -- automatically prompt to convert notebook files into python scripts
@@ -65,6 +66,8 @@ Minimal `vim.pack` setup with the default config and example keymaps:
     -- auto-install missing runtime packages on `:PyreplOpen`
     -- set to "pip" or "uv" to enable; false to disable
     auto_install = false,
+    -- set the keymaps below for you, with descriptions
+    default_keymaps = false,
   })
 
   -- repl ui-related commands
@@ -256,11 +259,12 @@ Default configuration:
     image_width_ratio = 0.5,
     image_height_ratio = 0.5,
     image_provider = "placeholders",
-    cell_pattern = "^# %%%%.*$",
+    cell_pattern = nil, -- see `cell_pattern` below
     python_path = "python",
     preferred_kernel = "python3",
     jupytext_hook = true,
     auto_install = false,
+    default_keymaps = false,
   })
 <
 
@@ -292,20 +296,11 @@ Options:
       Lua pattern used as cell separators for |PyreplSendCell|,
       |PyreplStepCellForward| and |PyreplStepCellBackward|.
       Can be a string pattern or a function that returns a pattern.
-      Default: "^# %%%%.*$".
+      Default: a function that returns "^```.*$" in markdown and quarto
+      buffers and "^#%s*%%%%.*$" (`# %%` or `#%%`) in other buffers.
       Example:
 >
-        cell_pattern = "^```.*$"
-<
-      Example with function for per-filetype patterns:
->
-        cell_pattern = function()
-          local ft = vim.bo.filetype
-          if ft == "markdown" or ft == "quarto" then
-            return "^```.*$"
-          end
-          return "^# %%%%.*$"
-        end
+        cell_pattern = "^# %%%%.*$"
 <
   python_path (string)
       Python interpreter used by pyrepl.nvim. Default: "python".
@@ -319,6 +314,9 @@ Options:
   auto_install (false | "pip" | "uv")
       When |PyreplOpen| is invoked and required runtime packages are
       missing, install them using the specified tool. Default: false.
+  default_keymaps (boolean)
+      Set the keymaps from |pyrepl-quickstart| with descriptions. `<leader>js`
+      puts `:PyreplInstall ` on the command line. Default: false.
 
 ==============================================================================
 TIPS & TRICKS                                                  *pyrepl-tips*
@@ -412,16 +410,17 @@ Combine `send` and `step` commands:
 
 Advanced cell pattern options ~
 
+By default, cells are fenced code blocks in markdown and quarto buffers, and
+`# %%` (or `#%%`) comments in other buffers.
 You can use a function in place of `cell_pattern` config option.
-Example with filetype specific patterns:
+Example that also treats code blocks in R Markdown as cells:
 >
   require("pyrepl").setup({
     cell_pattern = function()
-      local ft = vim.bo.filetype
-      if ft == "markdown" or ft == "quarto" then
+      if vim.tbl_contains({ "markdown", "quarto", "rmd" }, vim.bo.filetype) then
         return "^```.*$"
       end
-      return "^# %%%%.*$"
+      return "^#%s*%%%%.*$"
     end,
   })
 <

@@ -15,6 +15,7 @@
 ---@field preferred_kernel string|nil
 ---@field jupytext_hook boolean
 ---@field auto_install false | "pip" | "uv"
+---@field default_keymaps boolean
 
 ---Plugin setup opts (all arguments are optional).
 ---@class pyrepl.ConfigOpts
@@ -31,6 +32,7 @@
 ---@field preferred_kernel? string
 ---@field jupytext_hook? boolean
 ---@field auto_install? false | "pip" | "uv"
+---@field default_keymaps? boolean
 
 ---Image provider interface.
 ---@class pyrepl.Image
