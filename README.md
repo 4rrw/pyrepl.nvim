@@ -75,6 +75,9 @@ vim.keymap.set("n", "<leader>jb", pyrepl.send_buffer)
 vim.keymap.set("n", "<leader>jl", pyrepl.send_cell)
 vim.keymap.set("v", "<leader>jv", pyrepl.send_visual)
 
+-- show the value of the variable under the cursor
+vim.keymap.set("n", "<leader>jw", pyrepl.preview)
+
 -- QoL commands
 vim.keymap.set("n", "<leader>jp", pyrepl.step_cell_backward)
 vim.keymap.set("n", "<leader>jn", pyrepl.step_cell_forward)
@@ -241,6 +244,7 @@ Commands:
 - `:PyreplSendVisual` - send the last visual selection;
 - `:PyreplSendBuffer` - send the entire buffer;
 - `:PyreplSendCell` - send the cell around the cursor (cells are separated by `cell_pattern`);
+- `:PyreplPreview [expr]` - show the value of `expr` (or the variable under the cursor) in a floating window, run it again to focus the window;
 - `:PyreplStepCellForward` - move cursor to the start of the next cell separated by `cell_pattern`;
 - `:PyreplStepCellBackward` - move cursor to the start of the previous cell separated by `cell_pattern`;
 - `:PyreplOpenImageHistory` - open the image manager; use `j`/`h` for previous, `k`/`l` for next, `dd` to delete, `q` or `<Esc>` to close;
@@ -266,6 +270,7 @@ require("pyrepl").toggle_repl_focus()
 require("pyrepl").send_visual()
 require("pyrepl").send_buffer()
 require("pyrepl").send_cell()
+require("pyrepl").preview([expr])
 require("pyrepl").step_cell_forward()
 require("pyrepl").step_cell_backward()
 require("pyrepl").open_image_history()

@@ -2,6 +2,8 @@ import base64
 import io
 import json
 import os
+import tempfile
+import webbrowser
 from argparse import ArgumentParser
 from queue import Queue
 from threading import Event, Thread
@@ -9,12 +11,14 @@ from typing import Any
 
 import pynvim
 from jupyter_console.app import ZMQTerminalIPythonApp
+from jupyter_console.ptshell import ZMQTerminalInteractiveShell
 from prompt_toolkit.styles import defaults as ptk_defaults
 from traitlets.config import Config
 
 PNG = "image/png"
 JPG = "image/jpeg"
 SVG = "image/svg+xml"
+HTML = "text/html"
 
 
 def log(msg: str):
@@ -92,6 +96,76 @@ def image_pipeline(data: Any):
     return convert_image_to_png_base64(image_mime, image_data)
 
 
+# Markers that indicate live/interactive HTML (plots, widgets, media) rather
+# than a static table such as a polars/pandas DataFrame repr.
+INTERACTIVE_HTML_MARKERS = (
+    "<script",
+    "<video",
+    "<audio",
+    "<iframe",
+    "<canvas",
+)
+
+
+def is_interactive_html(html: str) -> bool:
+    """Return True for interactive plots/widgets/media, False for static HTML.
+
+    DataFrames and similar static tables render as plain `<table>` markup with
+    no embedded script or media, so they are kept in the terminal instead of
+    being opened in the browser.
+    """
+    lowered = html.lower()
+    return any(marker in lowered for marker in INTERACTIVE_HTML_MARKERS)
+
+
+def open_html_in_browser(html: str) -> None:
+    """Write rich HTML output to a temp file and open it in the browser."""
+    lowered = html.lower()
+    if "<html" not in lowered and "<!doctype" not in lowered:
+        # wrap bare fragments (e.g. pandas tables) so charset/styling render
+        html = (
+            '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n'
+            "</head>\n<body>\n" + html + "\n</body>\n</html>"
+        )
+
+    fd, path = tempfile.mkstemp(prefix="pyrepl-", suffix=".html")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(html)
+
+    url = "file://" + path
+
+    def worker():
+        try:
+            webbrowser.open(url)
+        except Exception as e:
+            print(log(f"failed to open browser: {e}"))
+
+    # open without blocking the REPL message loop
+    Thread(target=worker, daemon=True).start()
+
+
+def install_html_handler() -> None:
+    """Route rich HTML output to the browser, keeping the image path intact."""
+    original = ZMQTerminalInteractiveShell.handle_rich_data
+
+    def handle_rich_data(self, data):
+        # prefer inline images when present (e.g. plotly with the png renderer)
+        if original(self, data):
+            return True
+
+        # only divert interactive content (plots, widgets, video) to the
+        # browser; static HTML such as DataFrame tables stays in the terminal
+        html = normalize_payload(data.get(HTML))
+        if html and is_interactive_html(html):
+            open_html_in_browser(html)
+            print(log("opened interactive HTML output in browser"))
+            return True
+
+        return False
+
+    ZMQTerminalInteractiveShell.handle_rich_data = handle_rich_data
+
+
 def image_worker(queue: Queue, dead: Event, nvim: pynvim.Nvim):
     """Main thread worker to handle image display in nvim."""
     try:
@@ -134,6 +208,7 @@ def main() -> None:
     config = Config()
     config.ZMQTerminalInteractiveShell.image_handler = "callable"
     config.ZMQTerminalInteractiveShell.callable_image_handler = image_handler
+    install_html_handler()
     app = ZMQTerminalIPythonApp.instance(config=config)
 
     parser = ArgumentParser("Pyrepl console.", add_help=False)
@@ -142,6 +217,9 @@ def main() -> None:
 
     try:
         app.initialize(args)
+        nvim.exec_lua(
+            "require('pyrepl.core').set_connection_file(...)", app.connection_file
+        )
 
         if known.prompt_toolkit_overrides is not None:
             overrides = dict(ptk_defaults.PROMPT_TOOLKIT_STYLE)

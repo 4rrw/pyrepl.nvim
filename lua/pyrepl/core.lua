@@ -239,6 +239,23 @@ function M.toggle_repl()
     end
 end
 
+---Remember the kernel connection file of the running REPL.
+---Called by the console script after it connects to the kernel.
+---@param connection_file string
+function M.set_connection_file(connection_file)
+    if state then
+        state.connection_file = connection_file
+    end
+end
+
+---Get kernel connection file if REPL active, return nil otherwise.
+---@return string|nil
+function M.get_connection_file()
+    if state then
+        return state.connection_file
+    end
+end
+
 ---Get terminal job chan if REPL active, return nil otherwise.
 ---@return integer|nil
 function M.get_chan()

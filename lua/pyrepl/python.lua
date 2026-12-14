@@ -4,7 +4,7 @@ local config = require("pyrepl.config")
 local packages = { "jupyter-console", "pynvim", "cairosvg", "pillow" }
 local tools = { uv = "uv pip install -p %s", pip = "%s -m pip install" }
 local python_path_cache
-local console_path_cache
+local script_path_cache = {}
 local console_completions_cache
 local console_completions_running
 
@@ -33,19 +33,30 @@ function M.get_python_path()
     error(config.get_message_prefix() .. "python executable not found, configure `python_path`", 0)
 end
 
+---@param script_name string
+---@return string
+local function get_script_path(script_name)
+    if script_path_cache[script_name] then
+        return script_path_cache[script_name]
+    end
+
+    local candidates = vim.api.nvim_get_runtime_file("src/pyrepl/" .. script_name, false)
+    if candidates and #candidates > 0 then
+        script_path_cache[script_name] = candidates[1]
+        return candidates[1]
+    end
+
+    error(config.get_message_prefix() .. script_name .. " script not found, potential bug", 0)
+end
+
 ---@return string
 function M.get_console_path()
-    if console_path_cache then
-        return console_path_cache
-    end
+    return get_script_path("console.py")
+end
 
-    local candidates = vim.api.nvim_get_runtime_file("src/pyrepl/console.py", false)
-    if candidates and #candidates > 0 then
-        console_path_cache = candidates[1]
-        return console_path_cache
-    end
-
-    error(config.get_message_prefix() .. "console script not found, potential bug", 0)
+---@return string
+function M.get_preview_path()
+    return get_script_path("preview.py")
 end
 
 ---@class pyrepl.KernelSpec

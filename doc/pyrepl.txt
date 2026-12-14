@@ -80,6 +80,9 @@ Minimal `vim.pack` setup with the default config and example keymaps:
   vim.keymap.set("n", "<leader>jl", pyrepl.send_cell)
   vim.keymap.set("v", "<leader>jv", pyrepl.send_visual)
 
+  -- show the value of the variable under the cursor
+  vim.keymap.set("n", "<leader>jw", pyrepl.preview)
+
   -- QoL commands
   vim.keymap.set("n", "<leader>jp", pyrepl.step_cell_backward)
   vim.keymap.set("n", "<leader>jn", pyrepl.step_cell_forward)
@@ -140,6 +143,18 @@ COMMANDS                                                        *pyrepl-commands
 :PyreplSendCell                                                 *PyreplSendCell*
     Send the "cell" around the cursor (cells are separated by `cell_pattern`).
 
+:PyreplPreview [expr]                                           *PyreplPreview*
+    Show the value of [expr] in a floating window. Without [expr], use the
+    variable under the cursor. When the cursor is on `shape` in `df.shape`,
+    the expression is `df.shape`.
+
+    The window shows the type, the shape and dtype (or the length), and a
+    shortened `repr` of the value. Run the command again to focus the window.
+    Move the cursor or press `q` to close it.
+
+    The REPL must be running. If the kernel is busy, the preview fails after
+    5 seconds.
+
 :PyreplStepCellForward                                          *PyreplStepCellForward*
     Move cursor to the start of the next cell separated by `cell_pattern`.
 
@@ -196,6 +211,10 @@ require("pyrepl").toggle_repl_focus()                           *pyrepl.toggle_r
 
 require("pyrepl").send_cell()                                   *pyrepl.send_cell*
     Same as |PyreplSendCell|. Sends the cell around the cursor.
+
+require("pyrepl").preview([expr])                               *pyrepl.preview*
+    Same as |PyreplPreview|. Shows the value of [expr], or of the variable
+    under the cursor, in a floating window.
 
 require("pyrepl").step_cell_forward()                           *pyrepl.step_cell_forward*
     Same as |PyreplStepCellForward|. Jumps to the next cell.

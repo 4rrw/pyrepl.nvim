@@ -43,6 +43,7 @@
 ---@field closing boolean
 ---@field chan integer
 ---@field args table
+---@field connection_file string|nil
 ---@field buf integer
 ---@field win integer|nil
 

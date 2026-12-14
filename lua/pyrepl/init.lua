@@ -4,6 +4,7 @@ local config = require("pyrepl.config")
 local core = require("pyrepl.core")
 local image = require("pyrepl.image")
 local jupytext = require("pyrepl.jupytext")
+local preview = require("pyrepl.preview")
 local python = require("pyrepl.python")
 local send = require("pyrepl.send")
 
@@ -84,6 +85,13 @@ function M.send_cell()
     end
 end
 
+---Show the value of an expression in a floating window.
+---Uses the expression under the cursor when none is given.
+---@param expression? string
+function M.preview(expression)
+    preview.preview(expression)
+end
+
 function M.step_cell_forward()
     send.step_cell_forward(0)
 end
@@ -138,6 +146,10 @@ function M.setup(opts)
     vim.api.nvim_create_user_command("PyreplSendCell", function()
         M.send_cell()
     end, { nargs = 0 })
+
+    vim.api.nvim_create_user_command("PyreplPreview", function(o)
+        M.preview(o.args)
+    end, { nargs = "?" })
 
     vim.api.nvim_create_user_command("PyreplStepCellBackward", function()
         M.step_cell_backward()
