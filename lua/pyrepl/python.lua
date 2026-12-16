@@ -55,8 +55,8 @@ function M.get_console_path()
 end
 
 ---@return string
-function M.get_preview_path()
-    return get_script_path("preview.py")
+function M.get_bridge_path()
+    return get_script_path("bridge.py")
 end
 
 ---@class pyrepl.KernelSpec

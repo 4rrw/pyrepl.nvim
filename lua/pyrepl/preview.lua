@@ -2,16 +2,9 @@ local M = {}
 
 local config = require("pyrepl.config")
 local core = require("pyrepl.core")
-local python = require("pyrepl.python")
 
 local focus_id = "pyrepl_preview"
 local ns = vim.api.nvim_create_namespace("PyreplPreview")
-
----@param message string
----@param level integer
-local function notify(message, level)
-    vim.notify(config.get_message_prefix() .. message, level)
-end
 
 ---Focus the open preview float, or go back from it, like a second LSP hover.
 ---@return boolean
@@ -135,39 +128,18 @@ function M.preview(expression)
         return
     end
 
-    local connection_file = core.get_connection_file()
-    if not connection_file then
-        notify("REPL is not running", vim.log.levels.WARN)
-        return
-    end
-
     if not expression or expression == "" then
         expression = vim.fn.expand("<cexpr>")
     end
     if expression == "" then
-        notify("no expression under cursor", vim.log.levels.WARN)
+        local message = config.get_message_prefix() .. "no expression under cursor"
+        vim.notify(message, vim.log.levels.WARN)
         return
     end
 
-    local cmd = {
-        python.get_python_path(),
-        python.get_preview_path(),
-        connection_file,
-        expression,
-    }
-
-    vim.system(
-        cmd,
-        { text = true },
-        vim.schedule_wrap(function(result)
-            if result.code ~= 0 then
-                notify(vim.trim(result.stderr or ""), vim.log.levels.ERROR)
-                return
-            end
-
-            open_preview_float(expression, vim.json.decode(result.stdout))
-        end)
-    )
+    core.request_kernel({ "preview", expression }, function(output)
+        open_preview_float(expression, vim.json.decode(output))
+    end)
 end
 
 return M

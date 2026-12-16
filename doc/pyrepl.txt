@@ -68,6 +68,8 @@ Minimal `vim.pack` setup with the default config and example keymaps:
     auto_install = false,
     -- set the keymaps below for you, with descriptions
     default_keymaps = false,
+    -- run cells sent from a file as lines of that file
+    map_cells_to_file = true,
   })
 
   -- repl ui-related commands
@@ -85,6 +87,9 @@ Minimal `vim.pack` setup with the default config and example keymaps:
 
   -- show the value of the variable under the cursor
   vim.keymap.set("n", "<leader>jw", pyrepl.preview)
+
+  -- debug the cell around the cursor with nvim-dap
+  vim.keymap.set("n", "<leader>jd", pyrepl.debug_cell)
 
   -- QoL commands
   vim.keymap.set("n", "<leader>jp", pyrepl.step_cell_backward)
@@ -159,6 +164,10 @@ COMMANDS                                                        *pyrepl-commands
     The REPL must be running. If the kernel is busy, the preview fails after
     5 seconds.
 
+:PyreplDebugCell                                                *PyreplDebugCell*
+    Attach nvim-dap to the kernel if necessary, then send the cell around
+    the cursor. See |pyrepl-debug|.
+
 :PyreplStepCellForward                                          *PyreplStepCellForward*
     Move cursor to the start of the next cell separated by `cell_pattern`.
 
@@ -220,6 +229,9 @@ require("pyrepl").preview([expr])                               *pyrepl.preview*
     Same as |PyreplPreview|. Shows the value of [expr], or of the variable
     under the cursor, in a floating window.
 
+require("pyrepl").debug_cell()                                  *pyrepl.debug_cell*
+    Same as |PyreplDebugCell|.
+
 require("pyrepl").step_cell_forward()                           *pyrepl.step_cell_forward*
     Same as |PyreplStepCellForward|. Jumps to the next cell.
 
@@ -266,6 +278,7 @@ Default configuration:
     jupytext_hook = true,
     auto_install = false,
     default_keymaps = false,
+    map_cells_to_file = true,
   })
 <
 
@@ -318,6 +331,10 @@ Options:
   default_keymaps (boolean)
       Set the keymaps from |pyrepl-quickstart| with descriptions. `<leader>js`
       puts `:PyreplInstall ` on the command line. Default: false.
+  map_cells_to_file (boolean)
+      Run each cell that you send from a file as lines of that file. Thus
+      breakpoints in the file work and tracebacks show the file and the
+      line. See |pyrepl-debug|. Default: true.
 
 ==============================================================================
 TIPS & TRICKS                                                  *pyrepl-tips*
@@ -427,6 +444,30 @@ Example that also treats code blocks in R Markdown as cells:
 <
 
 See also |pyrepl-config| for interpreter resolution details.
+
+Debug cells with nvim-dap ~
+                                                                *pyrepl-debug*
+pyrepl runs each cell that you send from a file as lines of that file. Thus
+breakpoints that nvim-dap sets in the file work, and tracebacks show the file
+and the line.
+
+1. Set a breakpoint in the file, for example with `:DapToggleBreakpoint`.
+2. Run |PyreplDebugCell| in the cell that calls the code. pyrepl starts
+   `debugpy` in the kernel, attaches nvim-dap and sends the cell.
+3. Step through the code with nvim-dap.
+
+While nvim-dap is attached, all sends stop at breakpoints.
+`dap.terminate()` only detaches nvim-dap. The kernel keeps its variables.
+You do not need to install `debugpy`, because it comes with `ipykernel`.
+
+Limits:
+  - Code that you type in the REPL and cells with top-level `await` do not
+    stop at breakpoints.
+  - If you add lines above a function after you send it, send it again.
+  - While the kernel is paused, |PyreplPreview| waits for it. Use nvim-dap
+    to see values.
+
+Set `map_cells_to_file = false` to send cells to the REPL without changes.
 
 ==============================================================================
 IMAGES                                                         *pyrepl-images*

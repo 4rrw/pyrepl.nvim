@@ -63,6 +63,8 @@ pyrepl.setup({
   auto_install = false,
   -- set the keymaps below for you, with descriptions
   default_keymaps = false,
+  -- run cells sent from a file as lines of that file (breakpoints, tracebacks)
+  map_cells_to_file = true,
 })
 
 -- repl ui-related commands
@@ -80,6 +82,9 @@ vim.keymap.set("v", "<leader>jv", pyrepl.send_visual)
 
 -- show the value of the variable under the cursor
 vim.keymap.set("n", "<leader>jw", pyrepl.preview)
+
+-- debug the cell around the cursor with nvim-dap
+vim.keymap.set("n", "<leader>jd", pyrepl.debug_cell)
 
 -- QoL commands
 vim.keymap.set("n", "<leader>jp", pyrepl.step_cell_backward)
@@ -236,6 +241,28 @@ require("pyrepl").setup({
 })
 ```
 
+### Debug cells with nvim-dap
+
+pyrepl runs each cell that you send from a file as lines of that file.
+Thus breakpoints that [nvim-dap](https://github.com/mfussenegger/nvim-dap) sets in the file work, and tracebacks show the file and the line.
+
+1. Set a breakpoint in the file, for example with `:DapToggleBreakpoint`.
+2. Run `:PyreplDebugCell` in the cell that calls the code.
+   pyrepl starts `debugpy` in the kernel, attaches nvim-dap and sends the cell.
+3. Step through the code with nvim-dap.
+
+While nvim-dap is attached, all sends stop at breakpoints.
+`dap.terminate()` only detaches nvim-dap. The kernel keeps its variables.
+You do not need to install `debugpy`, because it comes with `ipykernel`.
+
+Limits:
+
+- Code that you type in the REPL and cells with top-level `await` do not stop at breakpoints.
+- If you add lines above a function after you send it, send it again.
+- While the kernel is paused, `:PyreplPreview` waits for it. Use nvim-dap to see values.
+
+Set `map_cells_to_file = false` to send cells to the REPL without changes.
+
 ## Commands and API
 
 Commands:
@@ -248,6 +275,7 @@ Commands:
 - `:PyreplSendVisual` - send the last visual selection;
 - `:PyreplSendBuffer` - send the entire buffer;
 - `:PyreplSendCell` - send the cell around the cursor (cells are separated by `cell_pattern`);
+- `:PyreplDebugCell` - attach nvim-dap to the kernel if necessary and send the cell around the cursor, see [Debug cells with nvim-dap](#debug-cells-with-nvim-dap);
 - `:PyreplPreview [expr]` - show the value of `expr` (or the variable under the cursor) in a floating window, run it again to focus the window;
 - `:PyreplStepCellForward` - move cursor to the start of the next cell separated by `cell_pattern`;
 - `:PyreplStepCellBackward` - move cursor to the start of the previous cell separated by `cell_pattern`;
@@ -279,6 +307,7 @@ require("pyrepl").send_visual()
 require("pyrepl").send_buffer()
 require("pyrepl").send_cell()
 require("pyrepl").preview([expr])
+require("pyrepl").debug_cell()
 require("pyrepl").step_cell_forward()
 require("pyrepl").step_cell_backward()
 require("pyrepl").open_image_history()

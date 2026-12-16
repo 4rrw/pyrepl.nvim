@@ -256,6 +256,31 @@ function M.get_connection_file()
     end
 end
 
+---Run a `bridge.py` command against the REPL kernel and pass its output to `on_output`.
+---@param args string[]
+---@param on_output fun(output: string)
+function M.request_kernel(args, on_output)
+    local connection_file = M.get_connection_file()
+    if not connection_file then
+        vim.notify(config.get_message_prefix() .. "REPL is not running", vim.log.levels.WARN)
+        return
+    end
+
+    local cmd = { python.get_python_path(), python.get_bridge_path(), connection_file }
+    vim.system(
+        vim.list_extend(cmd, args),
+        { text = true },
+        vim.schedule_wrap(function(result)
+            if result.code ~= 0 then
+                local error_message = vim.trim(result.stderr or "")
+                vim.notify(config.get_message_prefix() .. error_message, vim.log.levels.ERROR)
+                return
+            end
+            on_output(result.stdout)
+        end)
+    )
+end
+
 ---Get terminal job chan if REPL active, return nil otherwise.
 ---@return integer|nil
 function M.get_chan()

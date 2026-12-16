@@ -2,6 +2,7 @@ local M = {}
 
 local config = require("pyrepl.config")
 local core = require("pyrepl.core")
+local debugger = require("pyrepl.debug")
 local image = require("pyrepl.image")
 local jupytext = require("pyrepl.jupytext")
 local preview = require("pyrepl.preview")
@@ -92,6 +93,11 @@ function M.preview(expression)
     preview.preview(expression)
 end
 
+---Attach nvim-dap to the REPL kernel if needed and send the cell around the cursor.
+function M.debug_cell()
+    debugger.attach(M.send_cell)
+end
+
 function M.step_cell_forward()
     send.step_cell_forward(0)
 end
@@ -116,6 +122,7 @@ local function set_default_keymaps()
         { "n", "<leader>jl", M.send_cell, "Send cell to REPL" },
         { "v", "<leader>jv", M.send_visual, "Send selection to REPL" },
         { "n", "<leader>jw", M.preview, "Preview variable" },
+        { "n", "<leader>jd", M.debug_cell, "Debug cell" },
         { "n", "<leader>jp", M.step_cell_backward, "Step cell backward" },
         { "n", "<leader>jn", M.step_cell_forward, "Step cell forward" },
         { "n", "<leader>je", M.export_to_notebook, "Export to notebook" },
@@ -173,6 +180,10 @@ function M.setup(opts)
 
     vim.api.nvim_create_user_command("PyreplSendCell", function()
         M.send_cell()
+    end, { nargs = 0 })
+
+    vim.api.nvim_create_user_command("PyreplDebugCell", function()
+        M.debug_cell()
     end, { nargs = 0 })
 
     vim.api.nvim_create_user_command("PyreplPreview", function(o)

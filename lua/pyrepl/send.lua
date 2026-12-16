@@ -2,6 +2,10 @@ local M = {}
 
 local config = require("pyrepl.config")
 
+---@type pyrepl.SentCell[]
+local sent_cells = {}
+local max_sent_cells = 10
+
 local compound_top_level_nodes = {
     async_for_statement = true,
     async_function_definition = true,
@@ -114,13 +118,66 @@ end
 ---@param chan integer
 ---@param message string
 local function raw_send_message(chan, message)
-    if message == "" then
-        return
-    end
     local prefix = vim.api.nvim_replace_termcodes("<esc>[200~", true, false, true)
     local suffix = vim.api.nvim_replace_termcodes("<esc>[201~", true, false, true)
     local normalized = normalize_python_message(message)
     vim.api.nvim_chan_send(chan, prefix .. normalized .. suffix .. "\n")
+end
+
+---@param code string
+---@return string[]
+local function code_lines(code)
+    local lines = {}
+    for line in vim.gsplit(code, "\n", { plain = true }) do
+        if line:find("%S") then
+            table.insert(lines, (line:gsub("%s+$", "")))
+        end
+    end
+    return lines
+end
+
+---Remove and return the sent cell that matches the code submitted in the REPL.
+---Called by the console script before it runs a cell.
+---@param code string
+---@return pyrepl.SentCell|nil
+function M.take_sent_cell(code)
+    local submitted_lines = code_lines(code)
+    for index, sent_cell in ipairs(sent_cells) do
+        if vim.deep_equal(code_lines(sent_cell.source), submitted_lines) then
+            return table.remove(sent_cells, index)
+        end
+    end
+end
+
+---@param buf integer
+---@param first_line integer
+---@param source string
+local function remember_sent_cell(buf, first_line, source)
+    local path = vim.api.nvim_buf_get_name(buf)
+    local is_file = path ~= "" and vim.bo[buf].buftype == ""
+    if not (is_file and config.get_state().map_cells_to_file) then
+        return
+    end
+
+    table.insert(sent_cells, { path = path, line = first_line, source = source })
+    if #sent_cells > max_sent_cells then
+        table.remove(sent_cells, 1)
+    end
+end
+
+---@param buf integer
+---@param chan integer
+---@param start_idx integer
+---@param end_idx integer
+local function send_lines(buf, chan, start_idx, end_idx)
+    local lines = vim.api.nvim_buf_get_lines(buf, start_idx - 1, end_idx, false)
+    local message = table.concat(lines, "\n")
+    if not message:find("%S") then
+        return
+    end
+
+    remember_sent_cell(buf, start_idx, message)
+    raw_send_message(chan, message)
 end
 
 ---@param buf integer
@@ -181,9 +238,7 @@ end
 ---@param buf integer
 ---@param chan integer
 function M.send_buffer(buf, chan)
-    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-    local msg = table.concat(lines, "\n")
-    raw_send_message(chan, msg)
+    send_lines(buf, chan, 1, vim.api.nvim_buf_line_count(buf))
 end
 
 ---@param buf integer
@@ -192,9 +247,7 @@ function M.send_visual(buf, chan)
     local start_idx, end_idx = get_visual_range(buf)
 
     if start_idx and end_idx then
-        local lines = vim.api.nvim_buf_get_lines(buf, start_idx - 1, end_idx, false)
-        local msg = table.concat(lines, "\n")
-        raw_send_message(chan, msg)
+        send_lines(buf, chan, start_idx, end_idx)
     end
 end
 
@@ -206,9 +259,7 @@ function M.send_cell(buf, chan, idx, cell_pattern)
     local start_idx, end_idx = get_cell_range(buf, idx, cell_pattern)
 
     if start_idx and end_idx then
-        local lines = vim.api.nvim_buf_get_lines(buf, start_idx - 1, end_idx, false)
-        local msg = table.concat(lines, "\n")
-        raw_send_message(chan, msg)
+        send_lines(buf, chan, start_idx, end_idx)
     end
 end
 

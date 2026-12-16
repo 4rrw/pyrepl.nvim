@@ -5,11 +5,15 @@ import os
 import tempfile
 import webbrowser
 from argparse import ArgumentParser
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 from threading import Event, Thread
 from typing import Any
 
 import pynvim
+from bridge import kernel_call, register_cell_magic
+from jupyter_client.blocking.client import BlockingKernelClient
 from jupyter_console.app import ZMQTerminalIPythonApp
 from jupyter_console.ptshell import ZMQTerminalInteractiveShell
 from prompt_toolkit.styles import defaults as ptk_defaults
@@ -19,6 +23,7 @@ PNG = "image/png"
 JPG = "image/jpeg"
 SVG = "image/svg+xml"
 HTML = "text/html"
+KERNEL_TIMEOUT_SECONDS = 10.0
 
 
 def log(msg: str):
@@ -166,14 +171,42 @@ def install_html_handler() -> None:
     ZMQTerminalInteractiveShell.handle_rich_data = handle_rich_data
 
 
-def image_worker(queue: Queue, dead: Event, nvim: pynvim.Nvim):
+def kernel_has_cell_magic(client: BlockingKernelClient) -> bool:
+    """Register `%%pyrepl_cell` in the kernel and return True when it worked."""
+    try:
+        reply = client.execute_interactive(
+            code=kernel_call(function=register_cell_magic),
+            silent=True,
+            store_history=False,
+            timeout=KERNEL_TIMEOUT_SECONDS,
+        )
+    except TimeoutError:
+        return False
+    return reply["content"]["status"] == "ok"
+
+
+def install_cell_mapping(call_nvim: Callable[..., Any]) -> None:
+    """Run cells sent from a file as lines of that file, for breakpoints and tracebacks."""
+    original_run_cell = ZMQTerminalInteractiveShell.run_cell
+
+    def run_cell(self, cell, store_history=True):
+        sent_cell = call_nvim("return require('pyrepl.send').take_sent_cell(...)", cell)
+        if sent_cell and "await" not in sent_cell["source"]:
+            location = f"{sent_cell['line']} {sent_cell['path']}"
+            cell = f"%%pyrepl_cell {location}\n{sent_cell['source']}"
+        return original_run_cell(self, cell, store_history=store_history)
+
+    ZMQTerminalInteractiveShell.run_cell = run_cell
+
+
+def image_worker(queue: Queue, dead: Event, call_nvim: Callable[..., Any]):
     """Main thread worker to handle image display in nvim."""
     try:
         while True:
             data = queue.get()
 
             try:
-                nvim.exec_lua("require('pyrepl.image').console_endpoint(...)", data)
+                call_nvim("require('pyrepl.image').console_endpoint(...)", data)
             except Exception as e:
                 print(log(f"failed to display image: {e}"))
             finally:
@@ -190,9 +223,15 @@ def main() -> None:
     assert path is not None
 
     nvim = pynvim.attach("socket", path=path)
+    nvim_thread = ThreadPoolExecutor(max_workers=1)
+
+    def call_nvim(code: str, *args: Any) -> Any:
+        """Run Lua in nvim on one thread, as pynvim cannot run in the console event loop."""
+        return nvim_thread.submit(nvim.exec_lua, code, *args).result()
+
     queue = Queue()
     dead = Event()
-    thread = Thread(target=image_worker, args=(queue, dead, nvim), daemon=True)
+    thread = Thread(target=image_worker, args=(queue, dead, call_nvim), daemon=True)
 
     def image_handler(data):
         if dead.is_set():
@@ -217,9 +256,11 @@ def main() -> None:
 
     try:
         app.initialize(args)
-        nvim.exec_lua(
+        call_nvim(
             "require('pyrepl.core').set_connection_file(...)", app.connection_file
         )
+        if kernel_has_cell_magic(app.kernel_client):
+            install_cell_mapping(call_nvim=call_nvim)
 
         if known.prompt_toolkit_overrides is not None:
             overrides = dict(ptk_defaults.PROMPT_TOOLKIT_STYLE)

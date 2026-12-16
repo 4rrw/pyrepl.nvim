@@ -26,6 +26,7 @@ local defaults = {
     jupytext_hook = true,
     auto_install = false,
     default_keymaps = false,
+    map_cells_to_file = true,
 }
 
 local image_provider_cache

@@ -16,6 +16,7 @@
 ---@field jupytext_hook boolean
 ---@field auto_install false | "pip" | "uv"
 ---@field default_keymaps boolean
+---@field map_cells_to_file boolean
 
 ---Plugin setup opts (all arguments are optional).
 ---@class pyrepl.ConfigOpts
@@ -33,6 +34,7 @@
 ---@field jupytext_hook? boolean
 ---@field auto_install? false | "pip" | "uv"
 ---@field default_keymaps? boolean
+---@field map_cells_to_file? boolean
 
 ---Image provider interface.
 ---@class pyrepl.Image
@@ -48,6 +50,12 @@
 ---@field connection_file string|nil
 ---@field buf integer
 ---@field win integer|nil
+
+---Cell sent from a file, waiting for the console to run it.
+---@class pyrepl.SentCell
+---@field path string
+---@field line integer
+---@field source string
 
 ---@class pyrepl.ImageHistoryState
 ---@field closing boolean
