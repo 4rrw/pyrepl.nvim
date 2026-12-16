@@ -204,6 +204,10 @@ function M.setup(opts)
         PyreplImageBorder = "FloatBorder",
         PyreplImageTitle = "FloatTitle",
         PyreplImageNormal = "NormalFloat",
+        PyreplPreviewBorder = "FloatBorder",
+        PyreplPreviewTitle = "FloatTitle",
+        PyreplPreviewNormal = "NormalFloat",
+        PyreplPreviewKey = "Identifier",
     }
 
     for name, link in pairs(hl_links) do

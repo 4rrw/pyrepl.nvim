@@ -260,7 +260,11 @@ Highlight groups:
 
 - `PyreplImageBorder` (link to `FloatBorder` by default);
 - `PyreplImageTitle` (link to `FloatTitle` by default);
-- `PyreplImageNormal` (link to `NormalFloat` by default).
+- `PyreplImageNormal` (link to `NormalFloat` by default);
+- `PyreplPreviewBorder` (link to `FloatBorder` by default), also used for the table lines in the preview;
+- `PyreplPreviewTitle` (link to `FloatTitle` by default);
+- `PyreplPreviewNormal` (link to `NormalFloat` by default);
+- `PyreplPreviewKey` (link to `Identifier` by default), used for row names such as `Type` and `Shape`.
 
 Lua API:
 

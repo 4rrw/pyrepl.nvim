@@ -10,20 +10,29 @@ REPLY_TIMEOUT_SECONDS = 5.0
 
 
 def describe(value: object) -> str:
-    """Return a type summary line and a shortened repr of the value."""
+    """Return JSON with summary rows and a shortened repr of the value."""
+    import json
     import reprlib
     from collections.abc import Sized
 
-    summary = [type(value).__name__]
+    value_type = type(value)
+    package = value_type.__module__.split(".")[0]
+    is_local_type = package in ("builtins", "__main__")
+    type_name = (
+        value_type.__qualname__
+        if is_local_type
+        else f"{package}.{value_type.__qualname__}"
+    )
+    summary = [["Type", type_name]]
 
     shape = getattr(value, "shape", None)
     dtype = getattr(value, "dtype", None)
     if shape is not None:
-        summary.append(f"shape={shape}")
+        summary.append(["Shape", str(shape)])
     if dtype is not None:
-        summary.append(f"dtype={dtype}")
+        summary.append(["Dtype", str(dtype)])
     if shape is None and isinstance(value, Sized):
-        summary.append(f"len={len(value)}")
+        summary.append(["Length", str(len(value))])
 
     shortener = reprlib.Repr()
     shortener.maxlevel = 3
@@ -33,7 +42,7 @@ def describe(value: object) -> str:
     shortener.maxlong = 200
     shortener.maxother = 20000
 
-    return "  ".join(summary) + "\n" + shortener.repr(value)
+    return json.dumps({"summary": summary, "content": shortener.repr(value)})
 
 
 def build_preview_expression(expression: str) -> str:

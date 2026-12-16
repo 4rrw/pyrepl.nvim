@@ -151,8 +151,9 @@ COMMANDS                                                        *pyrepl-commands
     variable under the cursor. When the cursor is on `shape` in `df.shape`,
     the expression is `df.shape`.
 
-    The window shows the type, the shape and dtype (or the length), and a
-    shortened `repr` of the value. Run the command again to focus the window.
+    The window title is the expression. A table shows the type, and the
+    shape and dtype (or the length). Below the table is a shortened `repr`
+    of the value. Run the command again to focus the window.
     Move the cursor or press `q` to close it.
 
     The REPL must be running. If the kernel is busy, the preview fails after
@@ -459,6 +460,12 @@ pyrepl.nvim defines these highlight groups:
   `PyreplImageBorder` (link to |FloatBorder| by default)
   `PyreplImageTitle` (link to |FloatTitle| by default)
   `PyreplImageNormal` (link to |NormalFloat| by default)
+  `PyreplPreviewBorder` (link to |FloatBorder| by default)
+      Also used for the table lines in the preview window.
+  `PyreplPreviewTitle` (link to |FloatTitle| by default)
+  `PyreplPreviewNormal` (link to |NormalFloat| by default)
+  `PyreplPreviewKey` (link to `Identifier` by default)
+      Used for row names such as `Type` and `Shape`.
 
 ==============================================================================
 END
